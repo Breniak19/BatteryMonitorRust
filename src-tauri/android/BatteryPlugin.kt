@@ -2,6 +2,7 @@ package com.breniak19.voltio
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -23,6 +24,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -56,6 +58,8 @@ class BatteryPlugin(private val activity: Activity) : Plugin(activity) {
     const val CHANNEL_ID = "voltio_monitor"
     const val NOTIFICATION_ID = 3101
     const val ACTION_CONFIGURE = "com.breniak19.voltio.action.CONFIGURE"
+    const val ACTION_RESTORE = "com.breniak19.voltio.action.RESTORE"
+    const val ACTION_RESTART_SERVICE = "com.breniak19.voltio.action.RESTART_SERVICE"
     const val EXTRA_INTERVAL = "interval_ms"
     const val EXTRA_UNIT = "unit"
     const val EXTRA_INVERT = "invert"
@@ -173,11 +177,8 @@ class BatteryPlugin(private val activity: Activity) : Plugin(activity) {
           putExtra(EXTRA_INVERT, invert)
           putExtra(EXTRA_PAUSE_OFF, pauseOff)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-          ContextCompat.startForegroundService(activity, intent)
-        } else {
-          activity.startService(intent)
-        }
+        BatteryMonitorService.cancelRestart(activity)
+        ContextCompat.startForegroundService(activity, intent)
         result.put("active", true)
         result.put("granted", true)
       } catch (e: Exception) {
@@ -186,6 +187,7 @@ class BatteryPlugin(private val activity: Activity) : Plugin(activity) {
         result.put("error", e.message ?: "No se pudo iniciar el servicio")
       }
     } else {
+      BatteryMonitorService.cancelRestart(activity)
       try {
         activity.stopService(Intent(activity, BatteryMonitorService::class.java))
       } catch (_: Exception) {
@@ -317,6 +319,58 @@ internal object BatteryReader {
 }
 
 class BatteryMonitorService : Service() {
+  companion object {
+    private const val RESTART_REQUEST_CODE = 3102
+    private const val RESTART_DELAY_MS = 500L
+
+    private fun restartPendingIntent(context: Context): PendingIntent {
+      val app = context.applicationContext ?: context
+      val intent = Intent(app, BatteryRestartReceiver::class.java).apply {
+        action = BatteryPlugin.ACTION_RESTART_SERVICE
+      }
+      val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      } else {
+        PendingIntent.FLAG_UPDATE_CURRENT
+      }
+      return PendingIntent.getBroadcast(app, RESTART_REQUEST_CODE, intent, flags)
+    }
+
+    fun scheduleRestart(context: Context, delayMs: Long = RESTART_DELAY_MS) {
+      try {
+        val app = context.applicationContext ?: context
+        val prefs = app.getSharedPreferences(BatteryPlugin.PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(BatteryPlugin.KEY_ENABLED, false)) return
+        val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val pending = restartPendingIntent(app)
+        val triggerAt = SystemClock.elapsedRealtime() + delayMs
+        try {
+          if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
+            alarmManager.setExactAndAllowWhileIdle(
+              AlarmManager.ELAPSED_REALTIME_WAKEUP,
+              triggerAt,
+              pending
+            )
+          } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
+          }
+        } catch (_: Exception) {
+          alarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
+        }
+      } catch (_: Exception) {
+      }
+    }
+
+    fun cancelRestart(context: Context) {
+      try {
+        val app = context.applicationContext ?: context
+        val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        alarmManager.cancel(restartPendingIntent(app))
+      } catch (_: Exception) {
+      }
+    }
+  }
+
   private val handler = Handler(Looper.getMainLooper())
   private var intervalMs = 1000L
   private var unit = "W"
@@ -370,6 +424,24 @@ class BatteryMonitorService : Service() {
       }
     } catch (_: Exception) {
     }
+    promoteToForeground(buildNotification(BatteryReader.read(this, invert)))
+  }
+
+  private fun promoteToForeground(notification: Notification): Boolean {
+    return try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        startForeground(
+          BatteryPlugin.NOTIFICATION_ID,
+          notification,
+          ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        )
+      } else {
+        startForeground(BatteryPlugin.NOTIFICATION_ID, notification)
+      }
+      true
+    } catch (_: Exception) {
+      false
+    }
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -386,17 +458,7 @@ class BatteryMonitorService : Service() {
     handler.removeCallbacks(tick)
     val snap = BatteryReader.read(this, invert)
     val notification = buildNotification(snap)
-    try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        startForeground(
-          BatteryPlugin.NOTIFICATION_ID,
-          notification,
-          ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        )
-      } else {
-        startForeground(BatteryPlugin.NOTIFICATION_ID, notification)
-      }
-    } catch (_: Exception) {
+    if (!promoteToForeground(notification)) {
       running = false
       stopSelf()
       return START_NOT_STICKY
@@ -408,7 +470,7 @@ class BatteryMonitorService : Service() {
   override fun onTaskRemoved(rootIntent: Intent?) {
     super.onTaskRemoved(rootIntent)
     val prefs = getSharedPreferences(BatteryPlugin.PREFS, Context.MODE_PRIVATE)
-    if (!prefs.getBoolean(BatteryPlugin.KEY_ENABLED, true)) {
+    if (!prefs.getBoolean(BatteryPlugin.KEY_ENABLED, false)) {
       stopSelf()
       return
     }
@@ -418,6 +480,7 @@ class BatteryMonitorService : Service() {
     if (!(screenOff && pauseOnScreenOff)) {
       handler.post(tick)
     }
+    scheduleRestart(this, RESTART_DELAY_MS)
   }
 
   override fun onDestroy() {
@@ -428,6 +491,11 @@ class BatteryMonitorService : Service() {
     } catch (_: Exception) {
     }
     screenReceiver = null
+    val enabled = getSharedPreferences(BatteryPlugin.PREFS, Context.MODE_PRIVATE)
+      .getBoolean(BatteryPlugin.KEY_ENABLED, false)
+    if (enabled) {
+      scheduleRestart(this, RESTART_DELAY_MS)
+    }
     super.onDestroy()
   }
 
@@ -549,5 +617,24 @@ class BatteryMonitorService : Service() {
       canvas.drawText(text, x, y, paint)
     }
     return bitmap
+  }
+}
+
+class BatteryRestartReceiver : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent?) {
+    val app = context.applicationContext ?: context
+    val prefs = app.getSharedPreferences(BatteryPlugin.PREFS, Context.MODE_PRIVATE)
+    if (!prefs.getBoolean(BatteryPlugin.KEY_ENABLED, false)) return
+    try {
+      val serviceIntent = Intent(app, BatteryMonitorService::class.java).apply {
+        action = BatteryPlugin.ACTION_RESTORE
+        putExtra(BatteryPlugin.EXTRA_INTERVAL, prefs.getInt(BatteryPlugin.KEY_INTERVAL, 1000))
+        putExtra(BatteryPlugin.EXTRA_UNIT, prefs.getString(BatteryPlugin.KEY_UNIT, "W") ?: "W")
+        putExtra(BatteryPlugin.EXTRA_INVERT, prefs.getBoolean(BatteryPlugin.KEY_INVERT, false))
+        putExtra(BatteryPlugin.EXTRA_PAUSE_OFF, prefs.getBoolean(BatteryPlugin.KEY_PAUSE_OFF, true))
+      }
+      ContextCompat.startForegroundService(app, serviceIntent)
+    } catch (_: Exception) {
+    }
   }
 }

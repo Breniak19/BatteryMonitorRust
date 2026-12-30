@@ -58,8 +58,9 @@ jobs:
           add_perm "android.permission.POST_NOTIFICATIONS"
           add_perm "android.permission.FOREGROUND_SERVICE"
           add_perm "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+          add_perm "android.permission.RECEIVE_BOOT_COMPLETED"
           if ! grep -q 'BatteryMonitorService' "$MANIFEST"; then
-            sed -i 's|</application>|  <service android:name="com.breniak19.voltio.BatteryMonitorService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="battery_monitor" /></service>\n</application>|' "$MANIFEST"
+            sed -i 's|</application>|  <service android:name="com.breniak19.voltio.BatteryMonitorService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Battery monitoring notification" /></service>\n  <receiver android:name="com.breniak19.voltio.BatteryRestartReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>\n</application>|' "$MANIFEST"
           fi
           echo "--- AndroidManifest.xml ---"
           cat "$MANIFEST"
