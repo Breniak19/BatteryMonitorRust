@@ -405,6 +405,21 @@ class BatteryMonitorService : Service() {
     return START_STICKY
   }
 
+  override fun onTaskRemoved(rootIntent: Intent?) {
+    super.onTaskRemoved(rootIntent)
+    val prefs = getSharedPreferences(BatteryPlugin.PREFS, Context.MODE_PRIVATE)
+    if (!prefs.getBoolean(BatteryPlugin.KEY_ENABLED, true)) {
+      stopSelf()
+      return
+    }
+    loadPrefs()
+    running = true
+    handler.removeCallbacks(tick)
+    if (!(screenOff && pauseOnScreenOff)) {
+      handler.post(tick)
+    }
+  }
+
   override fun onDestroy() {
     running = false
     handler.removeCallbacks(tick)
@@ -478,25 +493,61 @@ class BatteryMonitorService : Service() {
     return builder.build()
   }
 
-  private fun drawNumberIcon(text: String): Bitmap {
-    val size = 96
+  private fun drawNumberIcon(rawText: String): Bitmap {
+    val text = rawText.trim().ifEmpty { "0" }
+    val size = 128
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
       color = Color.WHITE
-      textAlign = Paint.Align.CENTER
-      typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+      textAlign = Paint.Align.LEFT
+      typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
     }
-    var textSize = 58f
-    paint.textSize = textSize
-    val maxWidth = size * 0.92f
-    while (paint.measureText(text) > maxWidth && textSize > 12f) {
-      textSize -= 2f
+    val maxW = size * 0.97f
+    val maxH = size * 0.95f
+    val bounds = android.graphics.Rect()
+    if (text.length >= 4) {
+      val split = (text.length + 1) / 2
+      val lines = listOf(text.substring(0, split), text.substring(split))
+      val gap = size * 0.015f
+      val lineMaxH = (maxH - gap) / 2f
+      var textSize = size * 0.86f
+      while (textSize > 8f) {
+        paint.textSize = textSize
+        var fits = true
+        for (line in lines) {
+          paint.getTextBounds(line, 0, line.length, bounds)
+          if (bounds.width() > maxW || bounds.height() > lineMaxH) {
+            fits = false
+            break
+          }
+        }
+        if (fits) break
+        textSize -= 2f
+      }
       paint.textSize = textSize
+      val halfH = size / 2f
+      for ((index, line) in lines.withIndex()) {
+        paint.getTextBounds(line, 0, line.length, bounds)
+        val targetLeft = (size - bounds.width()) / 2f
+        val extra = if (index == 0) -gap / 2f else gap / 2f
+        val targetTop = index * halfH + (halfH - bounds.height()) / 2f + extra
+        canvas.drawText(line, targetLeft - bounds.left, targetTop - bounds.top, paint)
+      }
+    } else {
+      var textSize = size * 1.0f
+      while (textSize > 8f) {
+        paint.textSize = textSize
+        paint.getTextBounds(text, 0, text.length, bounds)
+        if (bounds.width() <= maxW && bounds.height() <= maxH) break
+        textSize -= 2f
+      }
+      paint.textSize = textSize
+      paint.getTextBounds(text, 0, text.length, bounds)
+      val x = (size - bounds.width()) / 2f - bounds.left
+      val y = (size - bounds.height()) / 2f - bounds.top
+      canvas.drawText(text, x, y, paint)
     }
-    val metrics = paint.fontMetrics
-    val baseline = size / 2f - (metrics.ascent + metrics.descent) / 2f
-    canvas.drawText(text, size / 2f, baseline, paint)
     return bitmap
   }
 }

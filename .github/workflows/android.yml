@@ -47,6 +47,8 @@ jobs:
           PKG_DIR="src-tauri/gen/android/app/src/main/java/com/breniak19/voltio"
           mkdir -p "$PKG_DIR"
           cp src-tauri/android/BatteryPlugin.kt "$PKG_DIR/BatteryPlugin.kt"
+          cp src-tauri/android/MainActivity.kt "$PKG_DIR/MainActivity.kt"
+          cp -r src-tauri/android/res/. src-tauri/gen/android/app/src/main/res/
           MANIFEST="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
           add_perm() {
             if ! grep -q "$1" "$MANIFEST"; then
@@ -57,7 +59,7 @@ jobs:
           add_perm "android.permission.FOREGROUND_SERVICE"
           add_perm "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
           if ! grep -q 'BatteryMonitorService' "$MANIFEST"; then
-            sed -i 's|</application>|  <service android:name="com.breniak19.voltio.BatteryMonitorService" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="battery_monitor" /></service>\n</application>|' "$MANIFEST"
+            sed -i 's|</application>|  <service android:name="com.breniak19.voltio.BatteryMonitorService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="battery_monitor" /></service>\n</application>|' "$MANIFEST"
           fi
           echo "--- AndroidManifest.xml ---"
           cat "$MANIFEST"
