@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070b10">
+  <title>Voltio</title>
+  <style>
+    :root {
+      --bg: #070b10;
+      --bg-2: #0b1219;
+      --panel: #101922;
+      --panel-2: #16222f;
+      --line: #223142;
+      --line-strong: #32475d;
+      --text: #e8f1f8;
+      --muted: #8ba1b5;
+      --muted-2: #6f879c;
+      --accent: #2dd4bf;
+      --accent-2: #14b8a6;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --blue: #60a5fa;
+      --radius: 18px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      background:
+        radial-gradient(820px 420px at 50% -8%, rgba(45, 212, 191, 0.14), transparent 65%),
+        radial-gradient(620px 360px at 100% 22%, rgba(96, 165, 250, 0.07), transparent 70%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+    input, select { outline: none; }
+    svg { display: block; }
+    .hidden { display: none !important; }
+
+    .app-shell {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(26px, env(safe-area-inset-bottom));
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 2px 2px 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 44px; height: 44px; flex: 0 0 44px;
+      display: grid; place-items: center;
+      color: var(--accent);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(45, 212, 191, 0.2), rgba(20, 184, 166, 0.06));
+      border: 1px solid rgba(45, 212, 191, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand h1 { margin: 0; font-size: 21px; line-height: 1.1; letter-spacing: -0.02em; }
+    .brand p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+    .icon-btn {
+      width: 42px; height: 42px; flex: 0 0 42px;
+      display: grid; place-items: center;
+      color: var(--muted);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+      transition: background 130ms ease, transform 100ms ease, color 130ms ease;
+    }
+    .icon-btn:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.08); }
+    .icon-btn svg { width: 20px; height: 20px; }
+
+    /* Cards */
+    .hero-card, .card {
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(20, 32, 45, 0.92), rgba(13, 21, 30, 0.96));
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    }
+    .hero-card { padding: 18px 18px 16px; }
+    .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+    }
+    .power-big {
+      margin-top: 4px;
+      font-size: 48px;
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      transition: color 200ms ease;
+    }
+    .power-big.charging { color: var(--accent); }
+    .power-big.discharging { color: #fb923c; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+    }
+    .status-pill.charging {
+      color: #99f6e4;
+      background: rgba(45, 212, 191, 0.12);
+      border-color: rgba(45, 212, 191, 0.3);
+    }
+    .status-pill.discharging {
+      color: #fed7aa;
+      background: rgba(251, 146, 60, 0.1);
+      border-color: rgba(251, 146, 60, 0.26);
+    }
+    .battery-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+    .battery-track {
+      flex: 1;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .battery-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+      transition: width 350ms ease, background 350ms ease;
+    }
+    .battery-fill.low { background: linear-gradient(90deg, #dc2626, var(--danger)); }
+    .battery-fill.mid { background: linear-gradient(90deg, #d97706, var(--warn)); }
+    .level-text {
+      min-width: 48px;
+      text-align: right;
+      font-size: 17px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+    .updated { margin-top: 10px; font-size: 11.5px; color: var(--muted-2); }
+
+    .card { margin-top: 14px; padding: 14px; }
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .detail {
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      min-width: 0;
+    }
+    .detail span {
+      display: block;
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--muted-2);
+      margin-bottom: 4px;
+    }
+    .detail strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .detail small {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Chart */
+    .chart-card { padding: 14px 14px 12px; }
+    .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .chart-head h2 { margin: 0; font-size: 15px; font-weight: 750; }
+    .muted { margin: 2px 0 0; font-size: 11.5px; color: var(--muted-2); }
+    .range-tabs {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+    }
+    .range {
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .range.active {
+      color: var(--accent);
+      background: rgba(45, 212, 191, 0.12);
+    }
+    .peaks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .peak strong { font-variant-numeric: tabular-nums; }
+    .peak.charge strong { color: var(--accent); }
+    .peak.discharge strong { color: #fb923c; }
+    .chart-wrap { margin-top: 8px; }
+    .chart-svg { width: 100%; height: auto; display: block; }
+    .chart-svg .grid { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+    .chart-svg .grid.zero { stroke: rgba(255, 255, 255, 0.18); stroke-dasharray: 3 4; }
+    .chart-svg .axis { fill: var(--muted-2); font-size: 8px; font-family: var(--font); }
+    .chart-svg .line-power {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .chart-svg .line-level {
+      fill: none;
+      stroke: var(--warn);
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      opacity: 0.85;
+    }
+    .chart-svg .dot-power { fill: var(--accent); }
+    .chart-svg .dot-level { fill: var(--warn); }
+    .chart-empty {
+      padding: 30px 10px 26px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted-2);
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend span::before {
+      content: "";
+      width: 14px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .legend .l-level::before { background: var(--warn); }
+
+    .credit {
+      margin: 20px 0 4px;
+      text-align: center;
+      font-size: 11.5px;
+      letter-spacing: 0.02em;
+      color: var(--muted-2);
+    }
+
+    /* Settings sheet */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(2, 6, 10, 0.66);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+    .sheet {
+      width: 100%;
+      max-width: 620px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 16px 16px max(22px, env(safe-area-inset-bottom));
+      border-radius: 22px 22px 0 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.4);
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .sheet-head h2 { margin: 0; font-size: 17px; }
+    .sheet-close {
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+    }
+    .setting {
+      padding: 13px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .setting > label,
+    .setting > span {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
+      margin-bottom: 8px;
+    }
+    .select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--bg-2);
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .unit-seg {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+    }
+    .unit-btn {
+      padding: 8px 4px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .unit-btn.active {
+      color: var(--accent);
+      background: rgba(45, 212, 191, 0.13);
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toggle-row > div { min-width: 0; }
+    .toggle-row > div strong { display: block; font-size: 13px; font-weight: 650; }
+    .toggle-row > div small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted-2); }
+    .switch { position: relative; display: inline-block; width: 46px; height: 27px; flex: 0 0 46px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch span {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 160ms ease;
+    }
+    .switch span::before {
+      content: "";
+      position: absolute;
+      width: 21px; height: 21px;
+      left: 2px; top: 2px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      transition: transform 160ms ease;
+    }
+    .switch input:checked + span { background: rgba(45, 212, 191, 0.55); }
+    .switch input:checked + span::before { transform: translateX(19px); background: #f0fdfa; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 40;
+      max-width: calc(100% - 32px);
+      padding: 10px 14px;
+      transform: translateX(-50%);
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 650;
+      text-align: center;
+      color: #f8fafc;
+      background: rgba(15, 23, 32, 0.96);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .toast.ok { border-color: rgba(45, 212, 191, 0.45); color: #ccfbf1; }
+    .toast.err { border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+
+    @media (min-width: 520px) {
+      .sheet {
+        align-self: center;
+        border-radius: 22px;
+        border-bottom: 1px solid var(--line);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Voltio</h1>
+          <p>Monitor de batería en tiempo real</p>
+        </div>
+      </div>
+      <button type="button" id="btn-settings" class="icon-btn" aria-label="Configuración" title="Configuración">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6h.08A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero-card">
+        <div class="hero-top">
+          <div>
+            <span class="label">Potencia actual</span>
+            <div id="power-big" class="power-big">—</div>
+          </div>
+          <div id="status-pill" class="status-pill">—</div>
+        </div>
+        <div class="battery-row">
+          <div class="battery-track"><div id="battery-fill" class="battery-fill"></div></div>
+          <span id="level-text" class="level-text">—%</span>
+        </div>
+        <div id="updated-text" class="updated">Esperando datos de la batería…</div>
+      </section>
+
+      <section class="card">
+        <div class="details-grid">
+          <div class="detail">
+            <span>Potencia</span>
+            <strong id="d-power">—</strong>
+          </div>
+          <div class="detail">
+            <span>Corriente</span>
+            <strong id="d-current">—</strong>
+            <small id="d-current-ma">—</small>
+          </div>
+          <div class="detail">
+            <span>Voltaje</span>
+            <strong id="d-voltage">—</strong>
+          </div>
+          <div class="detail">
+            <span>Temperatura</span>
+            <strong id="d-temp">—</strong>
+          </div>
+          <div class="detail">
+            <span>Estado de carga</span>
+            <strong id="d-status">—</strong>
+          </div>
+          <div class="detail">
+            <span>Energía estimada</span>
+            <strong id="d-energy">—</strong>
+            <small id="d-energy-mah">—</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="card chart-card">
+        <div class="chart-head">
+          <div>
+            <h2>Historial</h2>
+            <p class="muted">Potencia (W) y nivel (%)</p>
+          </div>
+          <div class="range-tabs" role="tablist" aria-label="Rango de tiempo">
+            <button type="button" class="range active" data-range="1h">1h</button>
+            <button type="button" class="range" data-range="24h">24h</button>
+            <button type="button" class="range" data-range="7d">7d</button>
+          </div>
+        </div>
+        <div class="peaks">
+          <span class="peak charge">Pico de carga: <strong id="peak-charge">—</strong></span>
+          <span class="peak discharge">Pico de descarga: <strong id="peak-discharge">—</strong></span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="chart" class="chart-svg" viewBox="0 0 340 190" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+        </div>
+        <div id="chart-empty" class="chart-empty hidden">Sin datos en este rango todavía.</div>
+        <div class="legend">
+          <span class="l-power">Potencia (W)</span>
+          <span class="l-level">Nivel (%)</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="credit">Creado por Breniak19</footer>
+  </div>
+
+  <div id="settings-overlay" class="overlay hidden">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="sheet-head">
+        <h2 id="settings-title">Configuración</h2>
+        <button type="button" id="settings-close" class="sheet-close">Cerrar</button>
+      </div>
+
+      <div class="setting">
+        <label for="set-interval">Frecuencia de actualización</label>
+        <select id="set-interval" class="select">
+          <option value="1000">1 s</option>
+          <option value="2000">2 s</option>
+          <option value="3000">3 s</option>
+          <option value="5000">5 s</option>
+          <option value="10000">10 s</option>
+          <option value="30000">30 s</option>
+        </select>
+      </div>
+
+      <div class="setting">
+        <span>Unidad del ícono de notificación</span>
+        <div class="unit-seg" id="unit-seg" role="group" aria-label="Unidad del ícono">
+          <button type="button" class="unit-btn" data-unit="W">W</button>
+          <button type="button" class="unit-btn" data-unit="A">A</button>
+          <button type="button" class="unit-btn" data-unit="mA">mA</button>
+          <button type="button" class="unit-btn" data-unit="mAh">mAh</button>
+        </div>
+      </div>
+
+      <div class="setting toggle-row">
+        <div>
+          <strong>Notificación persistente</strong>
+          <small>Ícono dinámico con el valor actual en la barra de estado</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="set-notify">
+          <span></span>
+        </label>
+      </div>
+
+      <div class="setting toggle-row">
+        <div>
+          <strong>Pausar con pantalla apagada</strong>
+          <small>Detiene las actualizaciones para ahorrar batería</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="set-pause" checked>
+          <span></span>
+        </label>
+      </div>
+
+      <div class="setting toggle-row">
+        <div>
+          <strong>Invertir signo de corriente</strong>
+          <small>Compatibilidad con dispositivos que reportan el signo al revés</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="set-invert">
+          <span></span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var invoke = function (cmd, args) {
+        var t = window.__TAURI__;
+        if (!t || !t.core || typeof t.core.invoke !== 'function') {
+          return Promise.reject(new Error('API de Tauri no disponible'));
+        }
+        return t.core.invoke(cmd, args || {});
+      };
+
+      var $ = function (id) { return document.getElementById(id); };
+
+      function errText(err) {
+        if (!err) return 'Error desconocido';
+        if (typeof err === 'string') return err;
+        if (err.message) return String(err.message);
+        try { return JSON.stringify(err); } catch (e) { return String(err); }
+      }
+
+      function num(value, fallback) {
+        var n = Number(value);
+        return isFinite(n) ? n : (fallback == null ? 0 : fallback);
+      }
+
+      function fmtSigned(value, decimals) {
+        var n = num(value);
+        var sign = n >= 0 ? '+' : '';
+        return sign + n.toFixed(decimals);
+      }
+
+      var SETTINGS_KEY = 'voltio.settings.v1';
+      var HISTORY_KEY = 'voltio.history.v1';
+      var ALLOWED_INTERVALS = [1000, 2000, 3000, 5000, 10000, 30000];
+      var ALLOWED_UNITS = ['W', 'A', 'mA', 'mAh'];
+      var STORE_INTERVAL_MS = 30000;
+      var MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+      var DEFAULT_SETTINGS = {
+        intervalMs: 1000,
+        unit: 'W',
+        notify: false,
+        pauseOnScreenOff: true,
+        invertSign: false
+      };
+
+      function loadSettings() {
+        var out = {
+          intervalMs: DEFAULT_SETTINGS.intervalMs,
+          unit: DEFAULT_SETTINGS.unit,
+          notify: DEFAULT_SETTINGS.notify,
+          pauseOnScreenOff: DEFAULT_SETTINGS.pauseOnScreenOff,
+          invertSign: DEFAULT_SETTINGS.invertSign
+        };
+        try {
+          var raw = localStorage.getItem(SETTINGS_KEY);
+          if (!raw) return out;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return out;
+          if (ALLOWED_INTERVALS.indexOf(Number(parsed.intervalMs)) !== -1) {
+            out.intervalMs = Number(parsed.intervalMs);
+          }
+          if (ALLOWED_UNITS.indexOf(String(parsed.unit)) !== -1) {
+            out.unit = String(parsed.unit);
+          }
+          out.notify = !!parsed.notify;
+          out.pauseOnScreenOff = parsed.pauseOnScreenOff !== false;
+          out.invertSign = !!parsed.invertSign;
+        } catch (e) {
+          /* almacenamiento no disponible */
+        }
+        return out;
+      }
+
+      function saveSettings() {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+      }
+
+      function loadHistory() {
+        try {
+          var raw = localStorage.getItem(HISTORY_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          var out = [];
+          var cutoff = Date.now() - MAX_AGE_MS;
+          for (var i = 0; i < parsed.length; i++) {
+            var p = parsed[i];
+            if (!p || typeof p !== 'object') continue;
+            var t = Number(p.t);
+            var pw = Number(p.p);
+            var lv = Number(p.l);
+            if (!isFinite(t) || !isFinite(pw) || !isFinite(lv)) continue;
+            if (t < cutoff) continue;
+            out.push({ t: t, p: pw, l: Math.max(0, Math.min(100, lv)) });
+          }
+          out.sort(function (a, b) { return a.t - b.t; });
+          if (out.length > 25000) out = out.slice(out.length - 25000);
+          return out;
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
+      }
+
+      var settings = loadSettings();
+      var history = loadHistory();
+      var lastHistorySave = 0;
+      var historyRange = '1h';
+      var pollTimer = null;
+      var pollInFlight = false;
+      var toastTimer = null;
+
+      function showToast(msg, type) {
+        var el = $('toast');
+        el.textContent = msg;
+        el.className = 'toast ' + (type || '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.className = 'toast hidden';
+        }, 2600);
+      }
+
+      function applySettingsToUi() {
+        $('set-interval').value = String(settings.intervalMs);
+        var unitBtns = document.querySelectorAll('.unit-btn');
+        for (var i = 0; i < unitBtns.length; i++) {
+          unitBtns[i].classList.toggle('active', unitBtns[i].getAttribute('data-unit') === settings.unit);
+        }
+        $('set-notify').checked = !!settings.notify;
+        $('set-pause').checked = !!settings.pauseOnScreenOff;
+        $('set-invert').checked = !!settings.invertSign;
+      }
+
+      function serviceConfig() {
+        return {
+          enabled: !!settings.notify,
+          intervalMs: settings.intervalMs,
+          unit: settings.unit,
+          invert: !!settings.invertSign,
+          pauseOnScreenOff: !!settings.pauseOnScreenOff
+        };
+      }
+
+      function syncService(showFeedback) {
+        return invoke('set_battery_service', { config: serviceConfig() }).then(function (res) {
+          if (settings.notify && res && res.granted === false) {
+            settings.notify = false;
+            saveSettings();
+            applySettingsToUi();
+            if (showFeedback) showToast('Permiso de notificaciones denegado', 'err');
+            return;
+          }
+          if (res && res.error) {
+            if (showFeedback) showToast(String(res.error), 'err');
+            return;
+          }
+          if (showFeedback && settings.notify && res && res.active) {
+            showToast('Notificación persistente activada', 'ok');
+          }
+        }).catch(function (err) {
+          if (showFeedback) showToast(errText(err), 'err');
+        });
+      }
+
+      function updateMemoryIndicator() {}
+
+      function applySnapshot(snap) {
+        var powerW = num(snap.power_w);
+        var currentA = num(snap.current_a);
+        var currentMa = num(snap.current_ma);
+        var voltageV = num(snap.voltage_v);
+        var tempC = num(snap.temperature_c);
+        var level = Math.max(0, Math.min(100, Math.round(num(snap.level))));
+        var energyWh = num(snap.energy_wh);
+        var remainingMah = num(snap.remaining_mah);
+        var status = snap.status ? String(snap.status) : '—';
+        var charging = !!snap.charging;
+
+        var big = $('power-big');
+        big.textContent = fmtSigned(powerW, 1) + ' W';
+        big.className = 'power-big ' + (charging ? 'charging' : 'discharging');
+
+        var pill = $('status-pill');
+        pill.textContent = status;
+        pill.className = 'status-pill ' + (charging ? 'charging' : 'discharging');
+
+        var fill = $('battery-fill');
+        fill.style.width = level + '%';
+        fill.className = 'battery-fill' + (level <= 20 ? ' low' : level <= 50 ? ' mid' : '');
+        $('level-text').textContent = level + '%';
+
+        $('d-power').textContent = fmtSigned(powerW, 1) + ' W';
+        $('d-current').textContent = fmtSigned(currentA, 2) + ' A';
+        $('d-current-ma').textContent = fmtSigned(currentMa, 0) + ' mA';
+        $('d-voltage').textContent = voltageV.toFixed(2) + ' V';
+        $('d-temp').textContent = tempC.toFixed(1) + ' °C';
+        $('d-status').textContent = status;
+        $('d-energy').textContent = energyWh.toFixed(1) + ' Wh';
+        $('d-energy-mah').textContent = Math.round(remainingMah) + ' mAh';
+
+        var now = new Date();
+        $('updated-text').textContent = 'Actualizado a las ' + now.toTimeString().slice(0, 8);
+
+        recordHistory(snap);
+      }
+
+      function recordHistory(snap) {
+        var now = num(snap.timestamp, Date.now());
+        if (!now || now < 1000000000000) now = Date.now();
+        var point = {
+          t: now,
+          p: num(snap.power_w),
+          l: Math.max(0, Math.min(100, num(snap.level)))
+        };
+        var last = history.length ? history[history.length - 1] : null;
+        var appended = false;
+        if (last) {
+          if (point.t <= last.t) {
+            last.p = point.p;
+            last.l = point.l;
+          } else if (point.t - last.t < STORE_INTERVAL_MS) {
+            last.p = point.p;
+            last.l = point.l;
+          } else {
+            history.push(point);
+            appended = true;
+          }
+        } else {
+          history.push(point);
+          appended = true;
+        }
+        var cutoff = now - MAX_AGE_MS;
+        var removed = false;
+        while (history.length && history[0].t < cutoff) {
+          history.shift();
+          removed = true;
+        }
+        if (history.length > 25000) {
+          history = history.slice(history.length - 25000);
+          removed = true;
+        }
+        if (appended || removed || Date.now() - lastHistorySave > 20000) {
+          saveHistory();
+          lastHistorySave = Date.now();
+        }
+        renderHistoryView();
+      }
+
+      function rangeMs() {
+        if (historyRange === '24h') return 24 * 60 * 60 * 1000;
+        if (historyRange === '7d') return 7 * 24 * 60 * 60 * 1000;
+        return 60 * 60 * 1000;
+      }
+
+      function pointsInRange() {
+        var cutoff = Date.now() - rangeMs();
+        var out = [];
+        for (var i = 0; i < history.length; i++) {
+          var pt = history[i];
+          if (pt && pt.t >= cutoff) out.push(pt);
+        }
+        return out;
+      }
+
+      function samplePoints(points, maxCount) {
+        if (points.length <= maxCount) return points;
+        var out = [];
+        var step = (points.length - 1) / (maxCount - 1);
+        for (var i = 0; i < maxCount; i++) {
+          out.push(points[Math.round(i * step)]);
+        }
+        return out;
+      }
+
+      function renderHistoryView() {
+        var pts = pointsInRange();
+        var maxP = null;
+        var minP = null;
+        for (var i = 0; i < pts.length; i++) {
+          var p = num(pts[i].p);
+          if (maxP === null || p > maxP) maxP = p;
+          if (minP === null || p < minP) minP = p;
+        }
+        $('peak-charge').textContent = (maxP !== null && maxP > 0) ? '+' + maxP.toFixed(1) + ' W' : '—';
+        $('peak-discharge').textContent = (minP !== null && minP < 0) ? minP.toFixed(1) + ' W' : '—';
+        renderChart(pts);
+      }
+
+      function renderChart(points) {
+        var svg = $('chart');
+        var empty = $('chart-empty');
+        if (!points || !points.length) {
+          svg.innerHTML = '';
+          svg.classList.add('hidden');
+          empty.classList.remove('hidden');
+          return;
+        }
+        svg.classList.remove('hidden');
+        empty.classList.add('hidden');
+
+        var display = samplePoints(points, 200);
+        var maxAbs = 1;
+        for (var i = 0; i < display.length; i++) {
+          var ap = Math.abs(num(display[i].p));
+          if (ap > maxAbs) maxAbs = ap;
+        }
+        maxAbs = Math.ceil(maxAbs * 1.15 * 10) / 10;
+
+        var W = 340, H = 190;
+        var padL = 40, padR = 34, padT = 14, padB = 22;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+        var tMin = num(display[0].t);
+        var tMax = num(display[display.length - 1].t);
+        if (tMax <= tMin) {
+          tMin -= 1000;
+          tMax += 1000;
+        }
+        function x(t) {
+          return padL + ((num(t) - tMin) / (tMax - tMin)) * plotW;
+        }
+        function yPower(v) {
+          return padT + ((maxAbs - v) / (2 * maxAbs)) * plotH;
+        }
+        function yLevel(l) {
+          return padT + ((100 - l) / 100) * plotH;
+        }
+
+        var powerPath = '';
+        var levelPath = '';
+        for (var j = 0; j < display.length; j++) {
+          var pt = display[j];
+          var px = x(pt.t).toFixed(1);
+          var py = yPower(num(pt.p)).toFixed(1);
+          var ly = yLevel(Math.max(0, Math.min(100, num(pt.l)))).toFixed(1);
+          powerPath += (j === 0 ? 'M' : 'L') + px + ' ' + py + ' ';
+          levelPath += (j === 0 ? 'M' : 'L') + px + ' ' + ly + ' ';
+        }
+        var lastPt = display[display.length - 1];
+        var lastX = x(lastPt.t).toFixed(1);
+        var lastPy = yPower(num(lastPt.p)).toFixed(1);
+        var lastLy = yLevel(Math.max(0, Math.min(100, num(lastPt.l)))).toFixed(1);
+
+        var html = '';
+        for (var k = 0; k <= 4; k++) {
+          var gy = padT + (plotH * k) / 4;
+          html += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" class="grid' + (k === 2 ? ' zero' : '') + '"/>';
+        }
+        html += '<text x="' + (padL - 4) + '" y="' + (padT + 4) + '" text-anchor="end" class="axis">+' + maxAbs.toFixed(1) + 'W</text>';
+        html += '<text x="' + (padL - 4) + '" y="' + (padT + plotH / 2 + 3).toFixed(1) + '" text-anchor="end" class="axis">0W</text>';
+        html += '<text x="' + (padL - 4) + '" y="' + (padT + plotH) + '" text-anchor="end" class="axis">-' + maxAbs.toFixed(1) + 'W</text>';
+        html += '<text x="' + (W - padR + 4) + '" y="' + (padT + 4) + '" class="axis">100%</text>';
+        html += '<text x="' + (W - padR + 4) + '" y="' + (padT + plotH / 2 + 3).toFixed(1) + '" class="axis">50%</text>';
+        html += '<text x="' + (W - padR + 4) + '" y="' + (padT + plotH) + '" class="axis">0%</text>';
+        html += '<path d="' + levelPath + '" class="line-level"/>';
+        html += '<path d="' + powerPath + '" class="line-power"/>';
+        html += '<circle cx="' + lastX + '" cy="' + lastLy + '" r="2.4" class="dot-level"/>';
+        html += '<circle cx="' + lastX + '" cy="' + lastPy + '" r="2.8" class="dot-power"/>';
+        svg.innerHTML = html;
+      }
+
+      function pollSnapshot() {
+        if (pollInFlight) return Promise.resolve();
+        if (document.hidden) return Promise.resolve();
+        pollInFlight = true;
+        return invoke('get_battery_snapshot', { invert: !!settings.invertSign }).then(function (snap) {
+          pollInFlight = false;
+          if (snap && typeof snap === 'object') applySnapshot(snap);
+        }).catch(function () {
+          pollInFlight = false;
+          $('updated-text').textContent = 'Sin datos del dispositivo';
+        });
+      }
+
+      function schedulePoll() {
+        if (pollTimer) clearTimeout(pollTimer);
+        pollTimer = setTimeout(function () {
+          pollSnapshot().then(schedulePoll);
+        }, settings.intervalMs);
+      }
+
+      /* ---------- Settings events ---------- */
+
+      $('btn-settings').addEventListener('click', function () {
+        applySettingsToUi();
+        $('settings-overlay').classList.remove('hidden');
+      });
+      $('settings-close').addEventListener('click', function () {
+        $('settings-overlay').classList.add('hidden');
+      });
+      $('settings-overlay').addEventListener('click', function (ev) {
+        if (ev.target === $('settings-overlay')) $('settings-overlay').classList.add('hidden');
+      });
+
+      $('set-interval').addEventListener('change', function (ev) {
+        var value = Number(ev.target.value);
+        if (ALLOWED_INTERVALS.indexOf(value) === -1) return;
+        settings.intervalMs = value;
+        saveSettings();
+        schedulePoll();
+        syncService(false);
+      });
+
+      var unitButtons = document.querySelectorAll('.unit-btn');
+      for (var u = 0; u < unitButtons.length; u++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            var unit = btn.getAttribute('data-unit');
+            if (ALLOWED_UNITS.indexOf(unit) === -1) return;
+            settings.unit = unit;
+            saveSettings();
+            applySettingsToUi();
+            syncService(false);
+          });
+        })(unitButtons[u]);
+      }
+
+      $('set-notify').addEventListener('change', function (ev) {
+        var want = !!ev.target.checked;
+        if (!want) {
+          settings.notify = false;
+          saveSettings();
+          applySettingsToUi();
+          syncService(false);
+          return;
+        }
+        invoke('request_notification_permission', {}).then(function (res) {
+          if (res && res.granted) {
+            settings.notify = true;
+            saveSettings();
+            applySettingsToUi();
+            syncService(true);
+          } else {
+            settings.notify = false;
+            saveSettings();
+            applySettingsToUi();
+            showToast('Permiso de notificaciones denegado', 'err');
+          }
+        }).catch(function (err) {
+          settings.notify = false;
+          applySettingsToUi();
+          showToast(errText(err), 'err');
+        });
+      });
+
+      $('set-pause').addEventListener('change', function (ev) {
+        settings.pauseOnScreenOff = !!ev.target.checked;
+        saveSettings();
+        syncService(false);
+      });
+
+      $('set-invert').addEventListener('change', function (ev) {
+        settings.invertSign = !!ev.target.checked;
+        saveSettings();
+        syncService(false);
+        pollSnapshot();
+      });
+
+      var rangeButtons = document.querySelectorAll('.range');
+      for (var r = 0; r < rangeButtons.length; r++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            historyRange = btn.getAttribute('data-range') || '1h';
+            for (var k = 0; k < rangeButtons.length; k++) {
+              rangeButtons[k].classList.toggle('active', rangeButtons[k] === btn);
+            }
+            renderHistoryView();
+          });
+        })(rangeButtons[r]);
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) pollSnapshot();
+        if (document.hidden) saveHistory();
+      });
+      window.addEventListener('pagehide', saveHistory);
+
+      /* ---------- Init ---------- */
+
+      pollSnapshot().then(function () {
+        schedulePoll();
+      });
+      renderHistoryView();
+
+      applySettingsToUi();
+      invoke('notification_permission_status', {}).then(function (res) {
+        if (settings.notify && !(res && res.granted)) {
+          settings.notify = false;
+          saveSettings();
+          applySettingsToUi();
+        }
+        syncService(false);
+      }).catch(function () {
+        syncService(false);
+      });
+    })();
+  </script>
+</body>
+</html>
